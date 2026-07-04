@@ -1,0 +1,36 @@
+import tweepy
+import time
+
+auth = tweepy.OAuthHandler("API_KEY", "API_SECRET")
+auth.set_access_token("ACCESS_TOKEN", "ACCESS_TOKEN_SECRET")
+
+api = tweepy.API(auth)
+
+keywords = ["python", "AI", "machine learning"]
+
+
+def limit_handler(cursor):
+    while True:
+        try:
+            yield next(cursor)
+        except tweepy.RateLimitError:
+            print("Rate limit reached. Sleeping...")
+            time.sleep(300)
+
+
+for word in keywords:
+    print(f"Searching for: {word}")
+
+    for tweet in limit_handler(
+            tweepy.Cursor(api.search_tweets,
+                          q=word,
+                          lang="en",
+                          tweet_mode="extended").items(20)):
+
+        try:
+            tweet.favorite()
+            print(f"Liked: {tweet.user.screen_name} - {tweet.full_text[:50]}")
+            time.sleep(2)
+
+        except tweepy.TweepyException as e:
+            print(e)
